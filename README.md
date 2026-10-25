@@ -25,6 +25,14 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Running tests
+
+```bash
+npm test
+```
+
+Jest (`jest-expo`) with React Native Testing Library. The API client and AsyncStorage are mocked in `jest.setup.ts`. Tests live next to the code in `__tests__/` folders.
+
 ## Get a fresh project
 
 When you're ready, run:

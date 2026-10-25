@@ -1,3 +1,9 @@
+import {
+  DeactivateAccountSheet,
+  formatRupees,
+  type DeactivationResult,
+} from "@/components/account/DeactivateAccountSheet";
+import { apiErrorMessage } from "@/components/bookings/bookingUtils";
 import { Box } from "@/components/ui/box";
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { Divider } from "@/components/ui/divider";
@@ -10,6 +16,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import {
   BriefcaseBusiness,
   CalendarDays,
+  CirclePause,
   Dock,
   Edit,
   LocationEdit,
@@ -74,6 +81,8 @@ interface Nurse {
   profile_picture_url: string;
   id: string;
   is_verified: boolean;
+  is_active?: boolean | null;
+  deactivated_at?: string | null;
   average_rating: string;
   user: User;
   primary_address: Address;
@@ -105,6 +114,8 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [activating, setActivating] = useState(false);
   const router = useRouter();
   const fadeAnim = useState(new Animated.Value(0))[0];
 
@@ -203,6 +214,56 @@ export default function ProfileScreen() {
         },
       },
     ]);
+  };
+
+  const handleDeactivated = (result: DeactivationResult) => {
+    setDeactivateOpen(false);
+    const lines = ["Patients can no longer find or book you."];
+    if (result.cancelled_visits > 0) {
+      lines.push(
+        `${result.cancelled_visits} upcoming visit${
+          result.cancelled_visits === 1 ? " was" : "s were"
+        } cancelled and ${result.patients} patient${
+          result.patients === 1 ? " was" : "s were"
+        } notified.`,
+      );
+    }
+    if (Number(result.refund_pending_amount) > 0) {
+      lines.push(
+        `${formatRupees(
+          result.refund_pending_amount,
+        )} in refunds couldn't be sent automatically; our team will refund those patients within 3-7 working days.`,
+      );
+    }
+    Alert.alert("Account deactivated", lines.join("\n\n"));
+    fetchProfile();
+  };
+
+  const handleActivate = () => {
+    Alert.alert(
+      "Reactivate account?",
+      "Patients will be able to find and book you again, based on your working hours.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Reactivate",
+          onPress: async () => {
+            setActivating(true);
+            try {
+              await axiosInstance.post("nurses/me/activate");
+              await fetchProfile();
+            } catch (e: any) {
+              Alert.alert(
+                "Couldn't reactivate",
+                apiErrorMessage(e, "Please try again."),
+              );
+            } finally {
+              setActivating(false);
+            }
+          },
+        },
+      ],
+    );
   };
 
   if (loading) {
@@ -646,6 +707,53 @@ export default function ProfileScreen() {
             </Box>
           </LinearGradient>
 
+          {profile.nurse.is_active === false && (
+            <Box
+              className="rounded-2xl p-5 mb-4 border"
+              style={{
+                backgroundColor: colors.warningSoft,
+                borderColor: colors.warning,
+              }}
+            >
+              <Box className="flex-row items-center gap-2 mb-1">
+                <Icon as={CirclePause} style={{ color: colors.warning }} />
+                <Text
+                  style={{ fontFamily: Fonts.semibold, color: colors.text }}
+                  className="text-[16px]"
+                >
+                  Account deactivated
+                </Text>
+              </Box>
+              <Text
+                style={{
+                  fontFamily: Fonts.regular,
+                  color: colors.textSecondary,
+                }}
+                className="text-[14px] leading-5 mb-4"
+              >
+                Patients can&apos;t find or book you right now. Reactivate when
+                you&apos;re ready to take visits again.
+              </Text>
+              <Button
+                onPress={handleActivate}
+                isDisabled={activating}
+                style={{ backgroundColor: colors.secondaryBackgroundGradient }}
+                className="h-12 rounded-xl items-center active:opacity-90"
+              >
+                <ButtonText
+                  style={{
+                    fontFamily: Fonts.semibold,
+                    color: colors.textInverted,
+                    fontSize: 16,
+                    lineHeight: 22,
+                  }}
+                >
+                  {activating ? "Reactivating…" : "Reactivate account"}
+                </ButtonText>
+              </Button>
+            </Box>
+          )}
+
           <Box className="mb-2">
             {renderPersonalInfo()}
             {renderProfessionalDetails()}
@@ -654,7 +762,7 @@ export default function ProfileScreen() {
           </Box>
 
           <Button
-            className="rounded-xl h-14 mt-2 mb-10 border active:opacity-80"
+            className="rounded-xl h-14 mt-2 border active:opacity-80"
             style={{
               backgroundColor: colors.surface,
               borderColor: colors.border,
@@ -677,8 +785,33 @@ export default function ProfileScreen() {
               Log Out
             </ButtonText>
           </Button>
+
+          {profile.nurse.is_active !== false ? (
+            <Pressable
+              onPress={() => setDeactivateOpen(true)}
+              className="items-center py-4 mb-6 active:opacity-60"
+            >
+              <Text
+                style={{
+                  fontFamily: Fonts.medium,
+                  color: colors.textSecondary,
+                }}
+                className="text-[14px]"
+              >
+                Deactivate account
+              </Text>
+            </Pressable>
+          ) : (
+            <Box className="mb-10" />
+          )}
         </Animated.View>
       </ScrollView>
+
+      <DeactivateAccountSheet
+        visible={deactivateOpen}
+        onClose={() => setDeactivateOpen(false)}
+        onDeactivated={handleDeactivated}
+      />
     </SafeAreaView>
   );
 }
