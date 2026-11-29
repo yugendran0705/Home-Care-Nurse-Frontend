@@ -3,12 +3,14 @@ import {
   formatDay,
   formatTimeRange,
   isCompletable,
+  isNurseCancellable,
   patientName,
   shiftsOf,
   shortAddress,
   statusMeta,
   type Booking,
 } from "@/components/bookings/bookingUtils";
+import { CancelBookingSheet } from "@/components/bookings/CancelBookingSheet";
 import { CompleteVisitSheet } from "@/components/bookings/CompleteVisitSheet";
 import { Box } from "@/components/ui/box";
 import { Button, ButtonText } from "@/components/ui/button";
@@ -49,6 +51,10 @@ export default function BookingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [completing, setCompleting] = useState<Booking | null>(null);
+  // null: closed; { shift: null }: the whole booking; { shift }: one shift.
+  const [cancelling, setCancelling] = useState<{
+    shift: Booking | null;
+  } | null>(null);
   const fadeAnim = useState(new Animated.Value(0))[0];
 
   const fetchBookings = useCallback(
@@ -125,6 +131,12 @@ export default function BookingDetailScreen() {
   // A Continuous booking is a single visit completed directly; a Daily_Shift
   // parent is closed out one shift at a time.
   const canCompleteWhole = shifts.length === 0 && isCompletable(booking);
+  // Anything left to cancel: the booking itself, or any upcoming shift.
+  const canCancel =
+    booking.booking_status === "Confirmed" &&
+    (shifts.length === 0
+      ? isNurseCancellable(booking)
+      : shifts.some(isNurseCancellable));
 
   const infoRow = (icon: any, label: string, value: string) => (
     <Box className="flex-row items-start gap-3 mt-3">
@@ -334,8 +346,11 @@ export default function BookingDetailScreen() {
                         key={shift.id}
                         className={index > 0 ? "mt-4" : ""}
                         style={{
-                          opacity:
-                            shift.booking_status === "Cancelled" ? 0.6 : 1,
+                          opacity: ["Cancelled", "Rejected", "Missed"].includes(
+                            shift.booking_status,
+                          )
+                            ? 0.6
+                            : 1,
                         }}
                       >
                         <Box className="flex-row items-center justify-between">
@@ -361,6 +376,23 @@ export default function BookingDetailScreen() {
                                 shift.scheduled_end_time,
                               )}
                             </Text>
+                            {shifts.length > 1 && isNurseCancellable(shift) ? (
+                              <Pressable
+                                onPress={() => setCancelling({ shift })}
+                                hitSlop={8}
+                                className="self-start mt-1 active:opacity-60"
+                              >
+                                <Text
+                                  style={{
+                                    fontFamily: Fonts.medium,
+                                    color: colors.error,
+                                  }}
+                                  className="text-[13px]"
+                                >
+                                  Cancel this visit
+                                </Text>
+                              </Pressable>
+                            ) : null}
                           </Box>
                           {shift.booking_status === "Completed" ? (
                             <Box className="flex-row items-center gap-1">
@@ -423,6 +455,26 @@ export default function BookingDetailScreen() {
                   })}
                 </>,
               )}
+
+            {canCancel ? (
+              <Pressable
+                onPress={() => setCancelling({ shift: null })}
+                className="items-center py-4 mt-2 mb-4 rounded-xl border active:opacity-70"
+                style={{
+                  borderColor: colors.error,
+                  backgroundColor: colors.surface,
+                }}
+              >
+                <Text
+                  style={{ fontFamily: Fonts.semibold, color: colors.error }}
+                  className="text-[15px]"
+                >
+                  {shifts.length > 1
+                    ? "Cancel all upcoming visits"
+                    : "Cancel booking"}
+                </Text>
+              </Pressable>
+            ) : null}
           </ScrollView>
 
           {canCompleteWhole && (
@@ -453,6 +505,15 @@ export default function BookingDetailScreen() {
           )}
         </Animated.View>
 
+        <CancelBookingSheet
+          booking={cancelling ? booking : null}
+          shift={cancelling?.shift ?? null}
+          onClose={() => setCancelling(null)}
+          onCancelled={async () => {
+            setCancelling(null);
+            await fetchBookings(true);
+          }}
+        />
         <CompleteVisitSheet
           booking={completing}
           onClose={() => setCompleting(null)}

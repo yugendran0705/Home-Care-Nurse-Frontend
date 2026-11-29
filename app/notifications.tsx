@@ -40,7 +40,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 // `type` is free-form on the backend, so match on keywords. Types sent to
-// nurses today: booking_cancelled, review_received.
+// nurses today: booking_confirmed, booking_cancelled, review_received.
 function iconFor(
   n: AppNotification,
   colors: (typeof Colors)["light"],

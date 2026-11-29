@@ -59,10 +59,19 @@ export const statusMeta = (status: string, colors: Theme) => {
         bg: colors.successSoft,
         border: colors.successSoft,
       };
+    case "Missed":
+      // Never completed within 24 hours of ending; the team reviews it.
+      return {
+        label: "Missed",
+        fg: colors.textSecondary,
+        bg: colors.surfaceMuted,
+        border: colors.border,
+      };
     case "Cancelled":
     case "Rejected":
       return {
-        label: status,
+        // Rejected = the nurse cancelled it (from the booking screen).
+        label: status === "Rejected" ? "Cancelled by you" : status,
         fg: colors.error,
         bg: colors.errorSoft,
         border: colors.errorSoft,
@@ -127,6 +136,11 @@ export const shiftsOf = (bookings: Booking[], parentId: string) =>
         new Date(a.scheduled_start_time).getTime() -
         new Date(b.scheduled_start_time).getTime(),
     );
+
+/** The nurse can cancel a visit that is Confirmed and hasn't started yet. */
+export const isNurseCancellable = (booking: Booking) =>
+  booking.booking_status === "Confirmed" &&
+  new Date(booking.scheduled_start_time).getTime() > Date.now();
 
 /** A visit can only be completed once it has started and is still Confirmed. */
 export const isCompletable = (booking: Booking) =>

@@ -1,3 +1,4 @@
+import { ShiftsPanel } from "@/components/availability/ShiftsPanel";
 import { TimeOffPanel } from "@/components/availability/TimeOffPanel";
 import { WorkingHoursPanel } from "@/components/availability/WorkingHoursPanel";
 import { Box } from "@/components/ui/box";
@@ -8,7 +9,8 @@ import { Animated, Pressable, Text, useColorScheme } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const TABS = [
-  { key: "hours", label: "Working hours" },
+  { key: "shifts", label: "Shifts" },
+  { key: "hours", label: "Custom hours" },
   { key: "timeOff", label: "Time off" },
 ] as const;
 
@@ -17,7 +19,7 @@ type PanelKey = (typeof TABS)[number]["key"];
 export default function ScheduleScreen() {
   const colorScheme = useColorScheme() ?? "light";
   const colors = Colors[colorScheme];
-  const [panel, setPanel] = useState<PanelKey>("hours");
+  const [panel, setPanel] = useState<PanelKey>("shifts");
   const fadeAnim = useState(new Animated.Value(0))[0];
 
   useEffect(() => {
@@ -84,7 +86,13 @@ export default function ScheduleScreen() {
           </Box>
         </Box>
 
-        {panel === "hours" ? <WorkingHoursPanel /> : <TimeOffPanel />}
+        {panel === "shifts" ? (
+          <ShiftsPanel />
+        ) : panel === "hours" ? (
+          <WorkingHoursPanel />
+        ) : (
+          <TimeOffPanel />
+        )}
       </Animated.View>
     </SafeAreaView>
   );

@@ -394,15 +394,24 @@ export default function ProfileScreen() {
           License: {profile.nurse.license_number}
         </Text>
       </Box>
-      <Box className="flex-row items-center gap-4">
+      <Pressable
+        onPress={() => router.push("/my-reviews")}
+        className="flex-row items-center gap-4 active:opacity-60"
+      >
         <Icon as={Star} style={{ color: colors.accent }} />
         <Text
           style={{ fontFamily: Fonts.regular, color: colors.text }}
-          className="text-lg "
+          className="text-lg flex-1"
         >
           Rating: {profile.nurse.average_rating}
         </Text>
-      </Box>
+        <Text
+          style={{ fontFamily: Fonts.semibold, color: colors.primary }}
+          className="text-[14px]"
+        >
+          See reviews
+        </Text>
+      </Pressable>
       {profile.nurse.bio ? (
         <Box className="flex-row items-center gap-4">
           <Icon as={UserIcon} style={{ color: colors.icon }} />

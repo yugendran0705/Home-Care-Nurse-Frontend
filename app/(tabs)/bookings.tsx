@@ -101,11 +101,16 @@ export default function BookingsScreen() {
     }
     if (filter === "cancelled") {
       return roots
-        .filter((b) => ["Cancelled", "Rejected"].includes(b.booking_status))
+        .filter((b) =>
+          ["Cancelled", "Rejected", "Missed"].includes(b.booking_status),
+        )
         .reverse();
     }
     return roots.filter(
-      (b) => !["Completed", "Cancelled", "Rejected"].includes(b.booking_status),
+      (b) =>
+        !["Completed", "Cancelled", "Rejected", "Missed"].includes(
+          b.booking_status,
+        ),
     );
   }, [bookings, filter]);
 

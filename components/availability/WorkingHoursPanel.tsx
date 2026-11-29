@@ -32,6 +32,7 @@ interface WorkingHourSlot {
   start_time: string;
   end_time: string;
   is_active: boolean;
+  source?: "custom" | "shift";
 }
 
 // The API numbers days 0-6 starting on Monday (models.WorkingHours).
@@ -104,7 +105,12 @@ export function WorkingHoursPanel() {
       if (!id) throw new Error("Could not identify the current nurse.");
 
       const response = await axiosInstance.get(`working_hours/nurse/${id}`);
-      setSlots(response.data?.working_hours ?? []);
+      // Hours made from shift picks are managed on the Shifts tab.
+      setSlots(
+        (response.data?.working_hours ?? []).filter(
+          (slot: WorkingHourSlot) => slot.source !== "shift",
+        ),
+      );
     } catch (error: any) {
       Alert.alert(
         "Error",
@@ -288,10 +294,10 @@ export function WorkingHoursPanel() {
             className="text-[13px] flex-1 leading-5"
           >
             {activeCount === 0
-              ? "Patients can't find you until you add at least one slot."
-              : `Patients can book you in ${activeCount} active ${
+              ? "Hours outside the standard shifts, if you need them. Most nurses only need the Shifts tab."
+              : `You have ${activeCount} active custom ${
                   activeCount === 1 ? "slot" : "slots"
-                } each week.`}
+                } on top of your shifts.`}
           </Text>
         </Box>
 
@@ -417,7 +423,7 @@ export function WorkingHoursPanel() {
               lineHeight: 22,
             }}
           >
-            Add Working Hours
+            Add Custom Hours
           </ButtonText>
         </Button>
       </Box>
@@ -442,7 +448,7 @@ export function WorkingHoursPanel() {
               style={{ fontFamily: Fonts.semibold, color: colors.text }}
               className="text-[18px] mb-1"
             >
-              Add working hours
+              Add custom hours
             </Text>
             <Text
               style={{
